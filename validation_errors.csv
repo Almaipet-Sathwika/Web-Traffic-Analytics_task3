@@ -1,0 +1,13 @@
+row_index,error
+797,"1 validation error for TrafficEvent
+page
+  Input should be 'Home', 'Products', 'About Us', 'Pricing', 'Blog' or 'Contact' [type=literal_error, input_value='Nan', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.12/v/literal_error"
+1103,"1 validation error for TrafficEvent
+page
+  Input should be 'Home', 'Products', 'About Us', 'Pricing', 'Blog' or 'Contact' [type=literal_error, input_value='Nan', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.12/v/literal_error"
+1153,"1 validation error for TrafficEvent
+page
+  Input should be 'Home', 'Products', 'About Us', 'Pricing', 'Blog' or 'Contact' [type=literal_error, input_value='Nan', input_type=str]
+    For further information visit https://errors.pydantic.dev/2.12/v/literal_error"

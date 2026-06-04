@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Web Traffic Analytics Dashboard</title>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;600;700;800&display=swap" rel="stylesheet">
+    <script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+    <style>
+        :root {
+            --bg-primary: #0f172a;
+            --bg-secondary: #1e293b;
+            --border-color: rgba(255, 255, 255, 0.08);
+            --accent-blue: #38bdf8;
+            --accent-green: #34d399;
+            --accent-red: #f87171;
+            --accent-yellow: #fbbf24;
+            --accent-orange: #fb923c;
+            --text-main: #f8fafc;
+            --text-secondary: #94a3b8;
+        }
+        * { margin: 0; padding: 0; box-sizing: border-box; font-family: 'Outfit', sans-serif; }
+        body {
+            background-color: var(--bg-primary);
+            color: var(--text-main);
+            min-height: 100vh;
+            padding: 2rem;
+            background-image:
+                radial-gradient(circle at 10% 20%, rgba(56, 189, 248, 0.06) 0%, transparent 40%),
+                radial-gradient(circle at 90% 80%, rgba(251, 191, 36, 0.06) 0%, transparent 40%);
+        }
+        .container { max-width: 1400px; margin: 0 auto; }
+        header {
+            display: flex; justify-content: space-between; align-items: center;
+            margin-bottom: 2.5rem;
+            background: rgba(30, 41, 59, 0.6);
+            backdrop-filter: blur(12px);
+            border: 1px solid var(--border-color);
+            padding: 1.5rem 2rem; border-radius: 1.5rem;
+        }
+        .logo-icon {
+            background: linear-gradient(135deg, var(--accent-blue), var(--accent-yellow));
+            width: 48px; height: 48px; border-radius: 12px;
+            display: flex; align-items: center; justify-content: center;
+            font-size: 1.5rem;
+        }
+        header h1 {
+            font-size: 1.8rem; font-weight: 800;
+            background: linear-gradient(to right, #fff, #94a3b8);
+            -webkit-background-clip: text; -webkit-text-fill-color: transparent;
+        }
+        header p { font-size: 0.9rem; color: var(--text-secondary); }
+        .tutorial-btn {
+            background: linear-gradient(135deg, #ec4899, #f43f5e);
+            color: white; text-decoration: none;
+            padding: 0.8rem 1.5rem; border-radius: 9999px;
+            font-weight: 600; font-size: 0.9rem;
+        }
+        .kpi-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 1.5rem; margin-bottom: 2rem;
+        }
+        .kpi-card {
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid var(--border-color);
+            border-radius: 1.25rem; padding: 1.5rem;
+        }
+        .kpi-title {
+            font-size: 0.8rem; color: var(--text-secondary);
+            text-transform: uppercase; letter-spacing: 1px; margin-bottom: 0.5rem;
+        }
+        .kpi-value { font-size: 2rem; font-weight: 700; }
+        .kpi-sub { font-size: 0.85rem; color: var(--text-secondary); margin-top: 0.4rem; }
+        .analysis-grid {
+            display: grid; grid-template-columns: 1fr 1fr;
+            gap: 1.5rem; margin-bottom: 2rem;
+        }
+        @media (max-width: 1024px) { .analysis-grid { grid-template-columns: 1fr; } }
+        .dashboard-box {
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid var(--border-color);
+            border-radius: 1.5rem; padding: 2rem;
+        }
+        .box-title { font-size: 1.2rem; font-weight: 700; margin-bottom: 1.5rem; }
+        .chart-container { position: relative; height: 280px; width: 100%; }
+        .insight-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));
+            gap: 1.5rem; margin-bottom: 2rem;
+        }
+        .insight-card {
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 1rem; padding: 1.25rem;
+        }
+        .insight-card h3 { font-size: 1rem; margin-bottom: 0.5rem; }
+        .insight-card p { font-size: 0.875rem; color: var(--text-secondary); line-height: 1.5; }
+        .badge {
+            display: inline-block; margin-top: 0.75rem;
+            padding: 0.3rem 0.7rem; border-radius: 9999px;
+            font-size: 0.75rem; font-weight: 600;
+        }
+        .badge-views { background: rgba(56, 189, 248, 0.15); color: var(--accent-blue); }
+        .badge-time { background: rgba(52, 211, 153, 0.15); color: var(--accent-green); }
+        .badge-exit { background: rgba(248, 113, 113, 0.15); color: var(--accent-red); }
+        .journey-list { display: flex; flex-direction: column; gap: 0.75rem; }
+        .journey-item {
+            display: flex; justify-content: space-between; align-items: center;
+            background: rgba(15, 23, 42, 0.5);
+            border: 1px solid var(--border-color);
+            border-radius: 0.75rem; padding: 0.9rem 1.2rem;
+            font-size: 0.9rem;
+        }
+        .journey-path { color: var(--accent-blue); font-weight: 600; }
+        .journey-count { color: var(--text-secondary); }
+        .recs-grid {
+            display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+            gap: 1.5rem;
+        }
+        .rec-card {
+            background: rgba(30, 41, 59, 0.45);
+            border: 1px solid var(--border-color);
+            border-radius: 1.25rem; padding: 1.5rem;
+        }
+        .rec-card h4 { margin-bottom: 0.5rem; }
+        .rec-card p { font-size: 0.9rem; color: var(--text-secondary); line-height: 1.5; }
+        table { width: 100%; border-collapse: collapse; font-size: 0.85rem; }
+        th, td { padding: 0.75rem 1rem; border-bottom: 1px solid var(--border-color); text-align: left; }
+        th { color: var(--text-secondary); font-size: 0.75rem; text-transform: uppercase; }
+        .table-container {
+            overflow-x: auto; border-radius: 1rem;
+            border: 1px solid var(--border-color);
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <div style="display:flex;align-items:center;gap:1rem;">
+                <div class="logo-icon">📊</div>
+                <div>
+                    <h1>Web Traffic Analytics</h1>
+                    <p>User journeys, page views, session duration &amp; drop-off analysis</p>
+                </div>
+            </div>
+            <a href="https://www.youtube.com/watch?v=dQw4w9WgXcQ" target="_blank" class="tutorial-btn">📹 Watch Tutorial</a>
+        </header>
+
+        <div class="kpi-grid">
+            <div class="kpi-card">
+                <div class="kpi-title">Total Page Views</div>
+                <div class="kpi-value">1,547</div>
+                <div class="kpi-sub">400 sessions · 203 users</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Most Viewed Page</div>
+                <div class="kpi-value">Products</div>
+                <div class="kpi-sub">478 views</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Highest Engagement</div>
+                <div class="kpi-value">Pricing</div>
+                <div class="kpi-sub">Avg. time: 4:23 min</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Bounce Rate</div>
+                <div class="kpi-value">1.5%</div>
+                <div class="kpi-sub">Single-page sessions</div>
+            </div>
+            <div class="kpi-card">
+                <div class="kpi-title">Top Exit Page</div>
+                <div class="kpi-value">Contact</div>
+                <div class="kpi-sub">70.8% of sessions end here</div>
+            </div>
+        </div>
+
+        <div class="insight-grid">
+            <div class="insight-card">
+                <h3>👑 Page with Most Views</h3>
+                <p>Visitors browse <strong>Products</strong> more than any other page — optimize content and CTAs here to capture interest.</p>
+                <span class="badge badge-views">478 views</span>
+            </div>
+            <div class="insight-card">
+                <h3>⏱️ Where Visitors Spend Most Time</h3>
+                <p>Users linger longest on <strong>Pricing</strong>, suggesting high consideration. Support comparison tools and trust signals.</p>
+                <span class="badge badge-time">Avg. 4:23 min</span>
+            </div>
+            <div class="insight-card">
+                <h3>🚪 Bounce &amp; Exit Points</h3>
+                <p><strong>Contact</strong> is where most sessions end (70.8% exit rate). Review form friction, load time, and next-step clarity.</p>
+                <span class="badge badge-exit">70.8% exit rate</span>
+            </div>
+        </div>
+
+        <div class="analysis-grid">
+            <div class="dashboard-box">
+                <div class="box-title">Page Views by Page</div>
+                <div class="chart-container"><canvas id="viewsChart"></canvas></div>
+            </div>
+            <div class="dashboard-box">
+                <div class="box-title">Average Time on Page (seconds)</div>
+                <div class="chart-container"><canvas id="timeChart"></canvas></div>
+            </div>
+        </div>
+
+        <div class="analysis-grid">
+            <div class="dashboard-box">
+                <div class="box-title">Session Exit Rate by Page</div>
+                <div class="chart-container"><canvas id="exitChart"></canvas></div>
+            </div>
+            <div class="dashboard-box">
+                <div class="box-title">Top User Journeys</div>
+                <div class="journey-list" id="journeyList"></div>
+            </div>
+        </div>
+
+        <div class="dashboard-box" style="margin-bottom:2rem;">
+            <div class="box-title">Engagement Improvement Plan</div>
+            <div class="recs-grid">
+                <div class="rec-card">
+                    <h4>1. Strengthen Products</h4>
+                    <p>Add clear navigation to Pricing and Contact from your highest-traffic page to convert interest into action.</p>
+                </div>
+                <div class="rec-card">
+                    <h4>2. Optimize Pricing</h4>
+                    <p>Users research here longest — add FAQs, social proof, and a prominent CTA while attention is high.</p>
+                </div>
+                <div class="rec-card">
+                    <h4>3. Reduce drop-off on Contact</h4>
+                    <p>Test shorter forms, live chat, and alternative contact paths to lower the 70.8% exit rate.</p>
+                </div>
+            </div>
+        </div>
+
+        <div class="dashboard-box">
+            <div class="box-title">Traffic Log Sample (first 100 events)</div>
+            <div class="table-container">
+                <table>
+                    <thead>
+                        <tr>
+                            <th>Event</th><th>Session</th><th>User</th><th>Page</th>
+                            <th>Time (s)</th><th>Seq</th><th>Timestamp</th>
+                        </tr>
+                    </thead>
+                    <tbody id="eventsTable"></tbody>
+                </table>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const pageViewLabels = ["Products", "Home", "Pricing", "Contact", "About Us", "Blog"];
+        const pageViewValues = [478, 395, 325, 283, 43, 23];
+        const timeLabels = ["Pricing", "Blog", "Products", "About Us", "Home", "Contact"];
+        const timeValues = [263.5, 111.3, 83.3, 72.6, 59.3, 29.9];
+        const exitLabels = ["Contact", "Pricing", "Products", "Blog", "About Us", "Home"];
+        const exitValues = [70.8, 10.8, 6.2, 5.8, 5.0, 1.5];
+        const topJourneys = [{"path": "Home \u2192 Products \u2192 Pricing \u2192 Contact", "sessions": 181}, {"path": "Home \u2192 Products \u2192 Products \u2192 Pricing \u2192 Contact", "sessions": 96}, {"path": "Home \u2192 Products \u2192 Pricing", "sessions": 26}, {"path": "Home \u2192 About Us \u2192 Blog", "sessions": 23}, {"path": "Home \u2192 About Us", "sessions": 20}, {"path": "Home \u2192 Products \u2192 Products \u2192 Pricing", "sessions": 17}, {"path": "Home \u2192 Products", "sessions": 13}, {"path": "Home \u2192 Products \u2192 Products", "sessions": 12}];
+        const events = [{"event_id": 1, "session_id": "SES-1000", "user_id": "USR-164", "timestamp": "2025-05-24T13:15:00", "page": "Home", "time_on_page_seconds": 77, "sequence_number": 1}, {"event_id": 2, "session_id": "SES-1000", "user_id": "USR-164", "timestamp": "2025-05-24T13:16:17", "page": "Products", "time_on_page_seconds": 114, "sequence_number": 2}, {"event_id": 3, "session_id": "SES-1000", "user_id": "USR-164", "timestamp": "2025-05-24T13:18:11", "page": "Products", "time_on_page_seconds": 49, "sequence_number": 3}, {"event_id": 4, "session_id": "SES-1000", "user_id": "USR-164", "timestamp": "2025-05-24T13:19:00", "page": "Pricing", "time_on_page_seconds": 229, "sequence_number": 4}, {"event_id": 5, "session_id": "SES-1000", "user_id": "USR-164", "timestamp": "2025-05-24T13:22:49", "page": "Contact", "time_on_page_seconds": 32, "sequence_number": 5}, {"event_id": 6, "session_id": "SES-1001", "user_id": "USR-140", "timestamp": "2025-05-15T18:17:00", "page": "Home", "time_on_page_seconds": 30, "sequence_number": 1}, {"event_id": 7, "session_id": "SES-1001", "user_id": "USR-140", "timestamp": "2025-05-15T18:17:30", "page": "Products", "time_on_page_seconds": 88, "sequence_number": 2}, {"event_id": 8, "session_id": "SES-1001", "user_id": "USR-140", "timestamp": "2025-05-15T18:18:58", "page": "Pricing", "time_on_page_seconds": 297, "sequence_number": 3}, {"event_id": 9, "session_id": "SES-1001", "user_id": "USR-140", "timestamp": "2025-05-15T18:23:55", "page": "Contact", "time_on_page_seconds": 27, "sequence_number": 4}, {"event_id": 10, "session_id": "SES-1002", "user_id": "USR-89", "timestamp": "2025-05-26T09:46:00", "page": "Home", "time_on_page_seconds": 37, "sequence_number": 1}, {"event_id": 11, "session_id": "SES-1002", "user_id": "USR-89", "timestamp": "2025-05-26T09:46:37", "page": "Products", "time_on_page_seconds": 82, "sequence_number": 2}, {"event_id": 12, "session_id": "SES-1002", "user_id": "USR-89", "timestamp": "2025-05-26T09:47:59", "page": "Pricing", "time_on_page_seconds": 310, "sequence_number": 3}, {"event_id": 13, "session_id": "SES-1002", "user_id": "USR-89", "timestamp": "2025-05-26T09:53:09", "page": "Contact", "time_on_page_seconds": 37, "sequence_number": 4}, {"event_id": 14, "session_id": "SES-1003", "user_id": "USR-59", "timestamp": "2025-05-03T12:55:00", "page": "Home", "time_on_page_seconds": 47, "sequence_number": 1}, {"event_id": 15, "session_id": "SES-1003", "user_id": "USR-59", "timestamp": "2025-05-03T12:55:47", "page": "Products", "time_on_page_seconds": 91, "sequence_number": 2}, {"event_id": 16, "session_id": "SES-1003", "user_id": "USR-59", "timestamp": "2025-05-03T12:57:18", "page": "Products", "time_on_page_seconds": 71, "sequence_number": 3}, {"event_id": 17, "session_id": "SES-1003", "user_id": "USR-59", "timestamp": "2025-05-03T12:58:29", "page": "Pricing", "time_on_page_seconds": 319, "sequence_number": 4}, {"event_id": 18, "session_id": "SES-1004", "user_id": "USR-156", "timestamp": "2025-05-18T20:15:00", "page": "Home", "time_on_page_seconds": 54, "sequence_number": 1}, {"event_id": 19, "session_id": "SES-1004", "user_id": "USR-156", "timestamp": "2025-05-18T20:15:54", "page": "Products", "time_on_page_seconds": 116, "sequence_number": 2}, {"event_id": 20, "session_id": "SES-1004", "user_id": "USR-156", "timestamp": "2025-05-18T20:17:50", "page": "Products", "time_on_page_seconds": 52, "sequence_number": 3}, {"event_id": 21, "session_id": "SES-1004", "user_id": "USR-156", "timestamp": "2025-05-18T20:18:42", "page": "Pricing", "time_on_page_seconds": 303, "sequence_number": 4}, {"event_id": 22, "session_id": "SES-1004", "user_id": "USR-156", "timestamp": "2025-05-18T20:23:45", "page": "Contact", "time_on_page_seconds": 17, "sequence_number": 5}, {"event_id": 23, "session_id": "SES-1005", "user_id": "USR-146", "timestamp": "2025-05-11T12:41:00", "page": "Home", "time_on_page_seconds": 61, "sequence_number": 1}, {"event_id": 24, "session_id": "SES-1005", "user_id": "USR-146", "timestamp": "2025-05-11T12:42:01", "page": "About Us", "time_on_page_seconds": 81, "sequence_number": 2}, {"event_id": 25, "session_id": "SES-1006", "user_id": "USR-36", "timestamp": "2025-05-18T17:16:00", "page": "Home", "time_on_page_seconds": 57, "sequence_number": 1}, {"event_id": 26, "session_id": "SES-1006", "user_id": "USR-36", "timestamp": "2025-05-18T17:16:57", "page": "Products", "time_on_page_seconds": 62, "sequence_number": 2}, {"event_id": 27, "session_id": "SES-1006", "user_id": "USR-36", "timestamp": "2025-05-18T17:17:59", "page": "Pricing", "time_on_page_seconds": 296, "sequence_number": 3}, {"event_id": 28, "session_id": "SES-1006", "user_id": "USR-36", "timestamp": "2025-05-18T17:22:55", "page": "Contact", "time_on_page_seconds": 19, "sequence_number": 4}, {"event_id": 29, "session_id": "SES-1007", "user_id": "USR-175", "timestamp": "2025-05-03T15:24:00", "page": "Home", "time_on_page_seconds": 59, "sequence_number": 1}, {"event_id": 30, "session_id": "SES-1007", "user_id": "USR-175", "timestamp": "2025-05-03T15:24:59", "page": "Products", "time_on_page_seconds": 46, "sequence_number": 2}, {"event_id": 31, "session_id": "SES-1007", "user_id": "USR-175", "timestamp": "2025-05-03T15:25:45", "page": "Pricing", "time_on_page_seconds": 287, "sequence_number": 3}, {"event_id": 32, "session_id": "SES-1007", "user_id": "USR-175", "timestamp": "2025-05-03T15:30:32", "page": "Contact", "time_on_page_seconds": 39, "sequence_number": 4}, {"event_id": 33, "session_id": "SES-1008", "user_id": "USR-76", "timestamp": "2025-05-15T09:46:00", "page": "Home", "time_on_page_seconds": 46, "sequence_number": 1}, {"event_id": 34, "session_id": "SES-1008", "user_id": "USR-76", "timestamp": "2025-05-15T09:46:46", "page": "Products", "time_on_page_seconds": 58, "sequence_number": 2}, {"event_id": 35, "session_id": "SES-1008", "user_id": "USR-76", "timestamp": "2025-05-15T09:47:44", "page": "Pricing", "time_on_page_seconds": 281, "sequence_number": 3}, {"event_id": 36, "session_id": "SES-1008", "user_id": "USR-76", "timestamp": "2025-05-15T09:52:25", "page": "Contact", "time_on_page_seconds": 19, "sequence_number": 4}, {"event_id": 37, "session_id": "SES-1009", "user_id": "USR-139", "timestamp": "2025-05-30T17:58:00", "page": "Home", "time_on_page_seconds": 50, "sequence_number": 1}, {"event_id": 38, "session_id": "SES-1009", "user_id": "USR-139", "timestamp": "2025-05-30T17:58:50", "page": "Products", "time_on_page_seconds": 91, "sequence_number": 2}, {"event_id": 39, "session_id": "SES-1009", "user_id": "USR-139", "timestamp": "2025-05-30T18:00:21", "page": "Products", "time_on_page_seconds": 75, "sequence_number": 3}, {"event_id": 40, "session_id": "SES-1010", "user_id": "USR-22", "timestamp": "2025-05-27T10:48:00", "page": "Home", "time_on_page_seconds": 38, "sequence_number": 1}, {"event_id": 41, "session_id": "SES-1010", "user_id": "USR-22", "timestamp": "2025-05-27T10:48:38", "page": "Products", "time_on_page_seconds": 115, "sequence_number": 2}, {"event_id": 42, "session_id": "SES-1010", "user_id": "USR-22", "timestamp": "2025-05-27T10:50:33", "page": "Pricing", "time_on_page_seconds": 311, "sequence_number": 3}, {"event_id": 43, "session_id": "SES-1011", "user_id": "USR-55", "timestamp": "2025-05-25T20:44:00", "page": "Home", "time_on_page_seconds": 49, "sequence_number": 1}, {"event_id": 44, "session_id": "SES-1011", "user_id": "USR-55", "timestamp": "2025-05-25T20:44:49", "page": "Products", "time_on_page_seconds": 92, "sequence_number": 2}, {"event_id": 45, "session_id": "SES-1011", "user_id": "USR-55", "timestamp": "2025-05-25T20:46:21", "page": "Products", "time_on_page_seconds": 102, "sequence_number": 3}, {"event_id": 46, "session_id": "SES-1012", "user_id": "USR-17", "timestamp": "2025-05-19T17:14:00", "page": "Home", "time_on_page_seconds": 30, "sequence_number": 1}, {"event_id": 47, "session_id": "SES-1012", "user_id": "USR-17", "timestamp": "2025-05-19T17:14:30", "page": "Products", "time_on_page_seconds": 52, "sequence_number": 2}, {"event_id": 48, "session_id": "SES-1012", "user_id": "USR-17", "timestamp": "2025-05-19T17:15:22", "page": "Pricing", "time_on_page_seconds": 204, "sequence_number": 3}, {"event_id": 49, "session_id": "SES-1012", "user_id": "USR-17", "timestamp": "2025-05-19T17:18:46", "page": "Contact", "time_on_page_seconds": 22, "sequence_number": 4}, {"event_id": 50, "session_id": "SES-1013", "user_id": "USR-55", "timestamp": "2025-05-24T18:36:00", "page": "Home", "time_on_page_seconds": 80, "sequence_number": 1}, {"event_id": 51, "session_id": "SES-1013", "user_id": "USR-55", "timestamp": "2025-05-24T18:37:20", "page": "Products", "time_on_page_seconds": 69, "sequence_number": 2}, {"event_id": 52, "session_id": "SES-1013", "user_id": "USR-55", "timestamp": "2025-05-24T18:38:29", "page": "Pricing", "time_on_page_seconds": 255, "sequence_number": 3}, {"event_id": 53, "session_id": "SES-1013", "user_id": "USR-55", "timestamp": "2025-05-24T18:42:44", "page": "Contact", "time_on_page_seconds": 29, "sequence_number": 4}, {"event_id": 54, "session_id": "SES-1014", "user_id": "USR-168", "timestamp": "2025-05-04T09:25:00", "page": "Home", "time_on_page_seconds": 76, "sequence_number": 1}, {"event_id": 55, "session_id": "SES-1015", "user_id": "USR-28", "timestamp": "2025-05-07T17:28:00", "page": "Home", "time_on_page_seconds": 41, "sequence_number": 1}, {"event_id": 56, "session_id": "SES-1015", "user_id": "USR-28", "timestamp": "2025-05-07T17:28:41", "page": "Products", "time_on_page_seconds": 54, "sequence_number": 2}, {"event_id": 57, "session_id": "SES-1015", "user_id": "USR-28", "timestamp": "2025-05-07T17:29:35", "page": "Products", "time_on_page_seconds": 115, "sequence_number": 3}, {"event_id": 58, "session_id": "SES-1015", "user_id": "USR-28", "timestamp": "2025-05-07T17:31:30", "page": "Pricing", "time_on_page_seconds": 269, "sequence_number": 4}, {"event_id": 59, "session_id": "SES-1015", "user_id": "USR-28", "timestamp": "2025-05-07T17:35:59", "page": "Contact", "time_on_page_seconds": 44, "sequence_number": 5}, {"event_id": 60, "session_id": "SES-1016", "user_id": "USR-125", "timestamp": "2025-05-28T15:57:00", "page": "Home", "time_on_page_seconds": 54, "sequence_number": 1}, {"event_id": 61, "session_id": "SES-1016", "user_id": "USR-125", "timestamp": "2025-05-28T15:57:54", "page": "Products", "time_on_page_seconds": 78, "sequence_number": 2}, {"event_id": 62, "session_id": "SES-1016", "user_id": "USR-125", "timestamp": "2025-05-28T15:59:12", "page": "Products", "time_on_page_seconds": 116, "sequence_number": 3}, {"event_id": 63, "session_id": "SES-1016", "user_id": "USR-125", "timestamp": "2025-05-28T16:01:08", "page": "Pricing", "time_on_page_seconds": 219, "sequence_number": 4}, {"event_id": 64, "session_id": "SES-1016", "user_id": "USR-125", "timestamp": "2025-05-28T16:04:47", "page": "Contact", "time_on_page_seconds": 45, "sequence_number": 5}, {"event_id": 65, "session_id": "SES-1017", "user_id": "USR-139", "timestamp": "2025-05-11T09:03:00", "page": "Home", "time_on_page_seconds": 62, "sequence_number": 1}, {"event_id": 66, "session_id": "SES-1017", "user_id": "USR-139", "timestamp": "2025-05-11T09:04:02", "page": "Products", "time_on_page_seconds": 110, "sequence_number": 2}, {"event_id": 67, "session_id": "SES-1017", "user_id": "USR-139", "timestamp": "2025-05-11T09:05:52", "page": "Pricing", "time_on_page_seconds": 208, "sequence_number": 3}, {"event_id": 68, "session_id": "SES-1017", "user_id": "USR-139", "timestamp": "2025-05-11T09:09:20", "page": "Contact", "time_on_page_seconds": 42, "sequence_number": 4}, {"event_id": 69, "session_id": "SES-1018", "user_id": "USR-242", "timestamp": "2025-05-08T18:38:00", "page": "Home", "time_on_page_seconds": 32, "sequence_number": 1}, {"event_id": 70, "session_id": "SES-1018", "user_id": "USR-242", "timestamp": "2025-05-08T18:38:32", "page": "About Us", "time_on_page_seconds": 77, "sequence_number": 2}, {"event_id": 71, "session_id": "SES-1019", "user_id": "USR-240", "timestamp": "2025-05-22T20:20:00", "page": "Home", "time_on_page_seconds": 55, "sequence_number": 1}, {"event_id": 72, "session_id": "SES-1019", "user_id": "USR-240", "timestamp": "2025-05-22T20:20:55", "page": "Products", "time_on_page_seconds": 83, "sequence_number": 2}, {"event_id": 73, "session_id": "SES-1019", "user_id": "USR-240", "timestamp": "2025-05-22T20:22:18", "page": "Products", "time_on_page_seconds": 54, "sequence_number": 3}, {"event_id": 74, "session_id": "SES-1019", "user_id": "USR-240", "timestamp": "2025-05-22T20:23:12", "page": "Pricing", "time_on_page_seconds": 272, "sequence_number": 4}, {"event_id": 75, "session_id": "SES-1019", "user_id": "USR-240", "timestamp": "2025-05-22T20:27:44", "page": "Contact", "time_on_page_seconds": 21, "sequence_number": 5}, {"event_id": 76, "session_id": "SES-1020", "user_id": "USR-239", "timestamp": "2025-05-03T12:23:00", "page": "Home", "time_on_page_seconds": 58, "sequence_number": 1}, {"event_id": 77, "session_id": "SES-1020", "user_id": "USR-239", "timestamp": "2025-05-03T12:23:58", "page": "Products", "time_on_page_seconds": 112, "sequence_number": 2}, {"event_id": 78, "session_id": "SES-1020", "user_id": "USR-239", "timestamp": "2025-05-03T12:25:50", "page": "Products", "time_on_page_seconds": 115, "sequence_number": 3}, {"event_id": 79, "session_id": "SES-1020", "user_id": "USR-239", "timestamp": "2025-05-03T12:27:45", "page": "Pricing", "time_on_page_seconds": 213, "sequence_number": 4}, {"event_id": 80, "session_id": "SES-1020", "user_id": "USR-239", "timestamp": "2025-05-03T12:31:18", "page": "Contact", "time_on_page_seconds": 43, "sequence_number": 5}, {"event_id": 81, "session_id": "SES-1021", "user_id": "USR-70", "timestamp": "2025-05-07T20:21:00", "page": "Home", "time_on_page_seconds": 70, "sequence_number": 1}, {"event_id": 82, "session_id": "SES-1021", "user_id": "USR-70", "timestamp": "2025-05-07T20:22:10", "page": "Products", "time_on_page_seconds": 77, "sequence_number": 2}, {"event_id": 83, "session_id": "SES-1021", "user_id": "USR-70", "timestamp": "2025-05-07T20:23:27", "page": "Products", "time_on_page_seconds": 99, "sequence_number": 3}, {"event_id": 84, "session_id": "SES-1021", "user_id": "USR-70", "timestamp": "2025-05-07T20:25:06", "page": "Pricing", "time_on_page_seconds": 242, "sequence_number": 4}, {"event_id": 85, "session_id": "SES-1021", "user_id": "USR-70", "timestamp": "2025-05-07T20:29:08", "page": "Contact", "time_on_page_seconds": 23, "sequence_number": 5}, {"event_id": 86, "session_id": "SES-1022", "user_id": "USR-142", "timestamp": "2025-05-18T09:07:00", "page": "Home", "time_on_page_seconds": 86, "sequence_number": 1}, {"event_id": 87, "session_id": "SES-1022", "user_id": "USR-142", "timestamp": "2025-05-18T09:08:26", "page": "Products", "time_on_page_seconds": 92, "sequence_number": 2}, {"event_id": 88, "session_id": "SES-1022", "user_id": "USR-142", "timestamp": "2025-05-18T09:09:58", "page": "Products", "time_on_page_seconds": 100, "sequence_number": 3}, {"event_id": 89, "session_id": "SES-1022", "user_id": "USR-142", "timestamp": "2025-05-18T09:11:38", "page": "Pricing", "time_on_page_seconds": 246, "sequence_number": 4}, {"event_id": 90, "session_id": "SES-1022", "user_id": "USR-142", "timestamp": "2025-05-18T09:15:44", "page": "Contact", "time_on_page_seconds": 21, "sequence_number": 5}, {"event_id": 91, "session_id": "SES-1023", "user_id": "USR-27", "timestamp": "2025-05-18T15:39:00", "page": "Home", "time_on_page_seconds": 89, "sequence_number": 1}, {"event_id": 92, "session_id": "SES-1023", "user_id": "USR-27", "timestamp": "2025-05-18T15:40:29", "page": "Products", "time_on_page_seconds": 67, "sequence_number": 2}, {"event_id": 93, "session_id": "SES-1023", "user_id": "USR-27", "timestamp": "2025-05-18T15:41:36", "page": "Pricing", "time_on_page_seconds": 294, "sequence_number": 3}, {"event_id": 94, "session_id": "SES-1023", "user_id": "USR-27", "timestamp": "2025-05-18T15:46:30", "page": "Contact", "time_on_page_seconds": 28, "sequence_number": 4}, {"event_id": 95, "session_id": "SES-1024", "user_id": "USR-208", "timestamp": "2025-05-06T21:44:00", "page": "Home", "time_on_page_seconds": 85, "sequence_number": 1}, {"event_id": 96, "session_id": "SES-1024", "user_id": "USR-208", "timestamp": "2025-05-06T21:45:25", "page": "Products", "time_on_page_seconds": 73, "sequence_number": 2}, {"event_id": 97, "session_id": "SES-1024", "user_id": "USR-208", "timestamp": "2025-05-06T21:46:38", "page": "Products", "time_on_page_seconds": 103, "sequence_number": 3}, {"event_id": 98, "session_id": "SES-1024", "user_id": "USR-208", "timestamp": "2025-05-06T21:48:21", "page": "Pricing", "time_on_page_seconds": 301, "sequence_number": 4}, {"event_id": 99, "session_id": "SES-1024", "user_id": "USR-208", "timestamp": "2025-05-06T21:53:22", "page": "Contact", "time_on_page_seconds": 36, "sequence_number": 5}, {"event_id": 100, "session_id": "SES-1025", "user_id": "USR-72", "timestamp": "2025-05-31T21:17:00", "page": "Home", "time_on_page_seconds": 52, "sequence_number": 1}];
+
+        const chartDefaults = {
+            responsive: true,
+            maintainAspectRatio: false,
+            plugins: { legend: { labels: { color: '#94a3b8', font: { family: 'Outfit' } } } },
+            scales: {
+                x: { ticks: { color: '#94a3b8' }, grid: { display: false } },
+                y: { ticks: { color: '#94a3b8' }, grid: { color: 'rgba(255,255,255,0.05)' } }
+            }
+        };
+
+        new Chart(document.getElementById('viewsChart'), {
+            type: 'bar',
+            data: {
+                labels: pageViewLabels,
+                datasets: [{ data: pageViewValues, backgroundColor: '#38bdf8', borderRadius: 6 }]
+            },
+            options: { ...chartDefaults, plugins: { legend: { display: false } } }
+        });
+
+        new Chart(document.getElementById('timeChart'), {
+            type: 'bar',
+            data: {
+                labels: timeLabels,
+                datasets: [{ data: timeValues, backgroundColor: '#34d399', borderRadius: 6 }]
+            },
+            options: { ...chartDefaults, plugins: { legend: { display: false } } }
+        });
+
+        new Chart(document.getElementById('exitChart'), {
+            type: 'doughnut',
+            data: {
+                labels: exitLabels,
+                datasets: [{ data: exitValues, backgroundColor: ['#f87171','#fb923c','#fbbf24','#38bdf8','#34d399','#a78bfa'] }]
+            },
+            options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom', labels: { color: '#94a3b8' } } } }
+        });
+
+        const journeyList = document.getElementById('journeyList');
+        topJourneys.forEach(j => {
+            const div = document.createElement('div');
+            div.className = 'journey-item';
+            div.innerHTML = `<span class="journey-path">${j.path}</span><span class="journey-count">${j.sessions} sessions</span>`;
+            journeyList.appendChild(div);
+        });
+
+        const tbody = document.getElementById('eventsTable');
+        events.forEach(e => {
+            const tr = document.createElement('tr');
+            tr.innerHTML = `
+                <td>${e.event_id}</td>
+                <td>${e.session_id}</td>
+                <td>${e.user_id}</td>
+                <td>${e.page}</td>
+                <td>${e.time_on_page_seconds}</td>
+                <td>${e.sequence_number}</td>
+                <td>${e.timestamp}</td>`;
+            tbody.appendChild(tr);
+        });
+    </script>
+</body>
+</html>
